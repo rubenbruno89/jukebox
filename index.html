@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Jukebox Party</title>
+<link href="https://fonts.googleapis.com/css2?family=Righteous&family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+:root{--bg:#24102f;--ink:#fff3dc;--soft:#c9aed3;--amber:#ffb627;--coral:#ff5d73}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;padding:20px 16px 60px}
+main,section,form{display:grid;gap:12px}main{max-width:600px;margin:auto}
+h1,h2{font-family:Righteous,cursive;font-weight:400;line-height:1.2}h1{color:var(--amber);font-size:2.3rem}
+header{text-align:center;border:3px solid var(--amber);border-radius:999px 999px 16px 16px;padding:42px 20px 18px}
+input,button,.btn{font:inherit;border:0;border-radius:10px;padding:10px 14px}
+input{width:100%;background:var(--ink);color:var(--bg)}
+button,.btn{background:var(--amber);color:var(--bg);font-weight:800;text-decoration:none;cursor:pointer}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.disc{width:190px;aspect-ratio:1;margin:auto;border-radius:50%;background:repeating-radial-gradient(#0b0410 0 3px,#2a1a31 4px 5px);display:grid;place-items:center}
+.disc img{width:46%;aspect-ratio:1;border-radius:50%}
+.spin{animation:s 6s linear infinite}@keyframes s{to{transform:rotate(1turn)}}
+@media(prefers-reduced-motion:reduce){.spin{animation:none}}
+progress{width:100%;accent-color:var(--coral)}
+.track{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--ink);color:var(--bg);padding:10px;border-left:10px solid var(--coral);border-radius:6px}
+.track img{width:50px;height:50px}.track div{flex:1;min-width:150px}.track small{display:block}
+#cover{width:100%;max-height:220px;object-fit:cover;border-radius:12px}
+#qr{background:#fff;padding:12px;width:max-content}
+#msg{position:fixed;bottom:12px;left:16px;right:16px;background:var(--coral);color:var(--bg);padding:12px;border-radius:10px;font-weight:600}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<header><h1 id="title">Jukebox Party</h1><p id="desc">Sua festa, sua música, sua fila.</p></header>
+
+<form id="create" hidden>
+  <input id="fname" placeholder="Nome da festa" maxlength="60" required>
+  <input id="fdesc" placeholder="Recado para os convidados" maxlength="150">
+  <label>Imagem de capa (opcional)<input type="file" id="file" accept="image/*"></label>
+  <input id="cid" placeholder="Client ID do app no Spotify" required>
+  <p>Cadastre este Redirect URI no Spotify: <b id="redir"></b></p>
+  <button>Criar festa</button>
+</form>
+
+<form id="join" hidden><input id="nick" placeholder="Seu nome ou apelido" maxlength="24" required><button>Entrar na festa</button></form>
+
+<section id="party" hidden>
+  <img id="cover" alt="Capa da festa" hidden>
+  <p id="online"></p>
+  <div class="disc" id="disc"><img id="art" alt=""></div>
+  <h2 id="now"></h2><p id="by"></p>
+  <progress id="bar" max="1" value="0" aria-label="Progresso da música"></progress>
+  <div id="admin" class="row" hidden>
+    <button id="connect">Conectar Spotify</button>
+    <button id="toggle">Tocar</button>
+    <button id="skip">Próxima</button>
+    <button id="open"></button>
+    <label class="row">Limite por pessoa <input id="limit" type="number" min="1" max="20" style="width:80px"></label>
+  </div>
+  <form id="search"><input id="q" type="search" placeholder="Música ou artista" required><button>Buscar música</button></form>
+  <section id="results"></section>
+  <h2>Fila</h2><section id="queue"></section>
+  <section id="host" hidden>
+    <h2>Convide a galera</h2><div id="qr"></div>
+    <div class="row"><a class="btn" id="wa" target="_blank">WhatsApp</a><a class="btn" id="tg" target="_blank">Telegram</a><button id="copy">Copiar link</button></div>
+    <h2>Participantes</h2><section id="people"></section>
+    <button id="end">Encerrar festa</button>
+  </section>
+</section>
+<div id="msg" role="status" hidden></div>
+</main>
+<script>
+const $ = s => document.querySelector(s);
+const PAGE = location.origin + location.pathname;
+const load = k => JSON.parse(localStorage.getItem(k) || 'null');
+const keep = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+const rnd = () => crypto.randomUUID().replace(/-/g, '');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+let timer;
+const say = t => { $('#msg').textContent = t; $('#msg').hidden = false; clearTimeout(timer); timer = setTimeout(() => $('#msg').hidden = true, 4500); };
+
+const url = new URLSearchParams(location.search);
+let party = load('jp');                       // dados da festa (só no aparelho do organizador)
+const guestId = url.get('p');
+const isHost = !guestId || guestId === party?.id;
+let state, found = [], conn, busy = false;
+const links = new Map();                      // convidados conectados
+
+/* ---------- Spotify (somente organizador) ---------- */
+async function tokens(params) {
+  const r = await fetch('https://accounts.spotify.com/api/token', { method: 'POST', body: new URLSearchParams({ client_id: party.cid, ...params }) });
+  if (!r.ok) throw new Error('Conecte o Spotify novamente.');
+  const t = await r.json();
+  party.sp = { access: t.access_token, refresh: t.refresh_token || party.sp?.refresh, exp: Date.now() + (t.expires_in - 60) * 1000 };
+  keep('jp', party);
+}
+async function api(method, path, body) {
+  if (!party.sp) throw new Error('O organizador ainda não conectou o Spotify.');
+  if (Date.now() > party.sp.exp) await tokens({ grant_type: 'refresh_token', refresh_token: party.sp.refresh });
+  const r = await fetch('https://api.spotify.com/v1' + path, { method, headers: { Authorization: 'Bearer ' + party.sp.access }, body: body && JSON.stringify(body) });
+  if (r.status === 404) throw new Error('Abra o Spotify, toque qualquer música e tente de novo.');
+  if (!r.ok) throw new Error('Spotify retornou erro ' + r.status);
+  try { return await r.json(); } catch { return null; }
+}
+async function connect() {
+  const verifier = rnd() + rnd();
+  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier));
+  const challenge = btoa(String.fromCharCode(...new Uint8Array(hash))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
+  keep('verifier', verifier);
+  location.href = 'https://accounts.spotify.com/authorize?' + new URLSearchParams({ client_id: party.cid, response_type: 'code', redirect_uri: PAGE, code_challenge_method: 'S256', code_challenge: challenge, scope: 'user-read-playback-state user-modify-playback-state' });
+}
+const search = async q => (await api('GET', '/search?' + new URLSearchParams({ q, type: 'track', limit: 8 }))).tracks.items.map(t =>
+  ({ uri: t.uri, name: t.name, artist: t.artists.map(a => a.name).join(', '), image: t.album.images[0]?.url || '', duration: t.duration_ms }));
+
+async function next() {
+  if (busy) return; busy = true;
+  try {
+    const t = party.queue[0];
+    if (t) {
+      await api('PUT', '/me/player/play', { uris: [t.uri] });
+      party.queue = party.queue.filter(x => x !== t);
+      party.current = { ...t, started: Date.now(), progress: 0, playing: true };
+    } else {
+      if (party.current?.playing) await api('PUT', '/me/player/pause');
+      party.current = null;
+    }
+    sync();
+  } finally { busy = false; }
+}
+async function watch() {
+  const c = party?.current;
+  if (!c || busy) return;
+  const s = await api('GET', '/me/player');
+  if (!s?.item || party.current !== c) return;
+  const same = s.item.uri === c.uri || s.item.linked_from?.uri === c.uri;
+  if (Date.now() - c.started > 8000 && (!same || (!s.is_playing && !s.progress_ms))) return next();
+  if (!same) return;
+  c.progress = s.progress_ms; c.playing = s.is_playing; sync();
+  const left = c.duration - s.progress_ms;
+  if (s.is_playing && left < 4500) setTimeout(() => party.current === c && next().catch(e => say(e.message)), Math.max(left - 400, 0));
+}
+
+/* ---------- Fila ---------- */
+function add(t, pid, by) {
+  if (!t) throw new Error('Busque a música novamente.');
+  if (pid !== 'host') {
+    if (!party.open) throw new Error('Os pedidos estão pausados.');
+    if (party.queue.filter(x => x.pid === pid).length >= party.limit) throw new Error('Você atingiu o limite de pedidos na fila.');
+  }
+  if ((party.queue.at(-1) || party.current)?.uri === t.uri) throw new Error('Essa música acabou de ser pedida.');
+  party.queue.push({ ...t, qid: rnd(), pid, by });
+  sync();
+}
+function sync() {
+  keep('jp', party);
+  const s = { name: party.name, desc: party.desc, cover: party.cover, open: party.open, limit: party.limit, current: party.current, queue: party.queue.map(({ pid, ...t }) => t), online: links.size };
+  links.forEach((_, c) => c.send({ type: 'state', s }));
+  render({ ...s, queue: party.queue });
+}
+
+/* ---------- Conexão entre aparelhos ---------- */
+function hostStart() {
+  const peer = new Peer('jukebox-' + party.id);
+  peer.on('error', e => say(e.type === 'unavailable-id' ? 'A festa já está aberta em outra aba.' : 'Falha na conexão: ' + e.type));
+  peer.on('disconnected', () => peer.reconnect());
+  peer.on('connection', c => {
+    let token; const results = new Map();
+    c.on('data', async m => {
+      try {
+        if (m.type === 'join') {
+          token = String(m.token);
+          party.people[token] ||= { pid: rnd(), name: String(m.name).slice(0, 24) };
+          links.set(c, token); return sync();
+        }
+        const me = party.people[token];
+        if (!me) return;
+        if (me.blocked) throw new Error('O organizador bloqueou seus pedidos.');
+        if (m.type === 'search') {
+          const list = await search(String(m.q).slice(0, 80));
+          list.forEach(t => results.set(t.uri, t));
+          c.send({ type: 'results', list });
+        }
+        if (m.type === 'add') { add(results.get(m.uri), me.pid, me.name); c.send({ type: 'msg', text: 'Música adicionada à fila.' }); }
+      } catch (e) { c.send({ type: 'msg', text: e.message }); }
+    });
+    c.on('close', () => { links.delete(c); sync(); });
+  });
+}
+function guestStart(name) {
+  let token = load('tk');
+  if (!token) keep('tk', token = rnd());
+  const peer = new Peer();
+  peer.on('open', () => {
+    conn = peer.connect('jukebox-' + guestId, { reliable: true });
+    conn.on('open', () => { conn.send({ type: 'join', token, name }); $('#join').hidden = true; $('#party').hidden = false; });
+    conn.on('data', m => m.type === 'state' ? render(m.s) : m.type === 'results' ? show(m.list) : say(m.text));
+    conn.on('close', () => say('Conexão perdida. Recarregue a página.'));
+  });
+  peer.on('error', () => say('Festa fora do ar. Peça ao organizador para manter a página aberta e recarregue.'));
+}
+
+/* ---------- Tela ---------- */
+const card = (t, extra = '') => `<article class="track"><img src="${esc(t.image)}" alt=""><div><b>${esc(t.name)}</b><small>${esc(t.artist)}</small>${t.by ? `<small>Pedido por ${esc(t.by)}</small>` : ''}</div>${extra}</article>`;
+function show(list) {
+  found = list;
+  $('#results').innerHTML = list.map((t, i) => card(t, `<button data-add="${i}">Pedir</button>`)).join('') || '<p>Nada encontrado.</p>';
+}
+function render(s) {
+  state = s; const c = s.current;
+  $('#title').textContent = s.name; $('#desc').textContent = s.desc;
+  $('#cover').hidden = !s.cover; if (s.cover) $('#cover').src = s.cover;
+  $('#online').textContent = `${s.online} convidado(s) conectado(s)` + (s.open ? '' : '. Pedidos pausados.');
+  $('#now').textContent = c ? c.name : 'Nada tocando ainda';
+  $('#by').textContent = c ? `${c.artist}. Pedido por ${c.by}` : 'Peça a primeira música.';
+  $('#art').hidden = !c; if (c) $('#art').src = c.image;
+  $('#disc').classList.toggle('spin', !!c?.playing);
+  $('#bar').value = c ? c.progress / c.duration : 0;
+  $('#queue').innerHTML = s.queue.map((t, i) => card(t, isHost ? `<span class="row"><button data-up="${i}" aria-label="Subir">▲</button><button data-rm="${i}">Remover</button></span>` : `<b>${i + 1}º</b>`)).join('') || '<p>A fila está vazia.</p>';
+  if (!isHost) return;
+  $('#toggle').textContent = c?.playing ? 'Pausar' : 'Tocar';
+  $('#open').textContent = s.open ? 'Pausar pedidos' : 'Liberar pedidos';
+  if (document.activeElement !== $('#limit')) $('#limit').value = s.limit;
+  $('#connect').textContent = party.sp ? 'Reconectar Spotify' : 'Conectar Spotify';
+  $('#people').innerHTML = Object.values(party.people).map(p => `<p class="row">${esc(p.name)} <button data-block="${p.pid}">${p.blocked ? 'Desbloquear' : 'Bloquear'}</button></p>`).join('') || '<p>Ninguém entrou ainda.</p>';
+}
+
+document.addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const d = b.dataset;
+  try {
+    if (d.add) {
+      if (isHost) add(found[d.add], 'host', 'Organizador'); else conn.send({ type: 'add', uri: found[d.add].uri });
+      $('#results').innerHTML = '';
+    }
+    if (d.rm) { party.queue.splice(+d.rm, 1); sync(); }
+    if (+d.up > 0) { const i = +d.up, q = party.queue;[q[i - 1], q[i]] = [q[i], q[i - 1]]; sync(); }
+    if (d.block) { const p = Object.values(party.people).find(x => x.pid === d.block); p.blocked = !p.blocked; if (p.blocked) party.queue = party.queue.filter(t => t.pid !== p.pid); sync(); }
+    if (b.id === 'connect') await connect();
+    if (b.id === 'skip') await next();
+    if (b.id === 'open') { party.open = !party.open; sync(); }
+    if (b.id === 'toggle') {
+      const c = party.current;
+      if (!c) await next();
+      else { await api('PUT', c.playing ? '/me/player/pause' : '/me/player/play'); c.playing = !c.playing; sync(); }
+    }
+    if (b.id === 'copy') { await navigator.clipboard.writeText(`${PAGE}?p=${party.id}`); say('Link copiado.'); }
+    if (b.id === 'end') {
+      if (!d.sure) { d.sure = 1; b.textContent = 'Toque de novo para encerrar'; return; }
+      if (party.current?.playing) await api('PUT', '/me/player/pause').catch(() => {});
+      localStorage.removeItem('jp'); location.href = PAGE;
+    }
+  } catch (err) { say(err.message); }
+});
+$('#limit').onchange = e => { party.limit = Math.min(Math.max(+e.target.value || 1, 1), 20); sync(); };
+$('#search').onsubmit = async e => {
+  e.preventDefault();
+  if (!isHost) return conn.send({ type: 'search', q: $('#q').value });
+  try { show(await search($('#q').value)); } catch (err) { say(err.message); }
+};
+$('#join').onsubmit = e => { e.preventDefault(); guestStart($('#nick').value); };
+
+const shrink = file => new Promise((ok, no) => {
+  const img = new Image();
+  img.onload = () => {
+    const c = document.createElement('canvas'), k = Math.min(1, 600 / img.width, 600 / img.height);
+    c.width = img.width * k; c.height = img.height * k;
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    ok(c.toDataURL('image/jpeg', .75));
+  };
+  img.onerror = no; img.src = URL.createObjectURL(file);
+});
+$('#create').onsubmit = async e => {
+  e.preventDefault();
+  const f = $('#file').files[0];
+  party = { id: rnd().slice(0, 12), name: $('#fname').value, desc: $('#fdesc').value, cid: $('#cid').value.trim(), cover: f ? await shrink(f) : '', open: true, limit: 3, queue: [], people: {}, current: null };
+  keep('jp', party); location.href = PAGE;
+};
+
+(async () => {
+  if (!isHost) return $('#join').hidden = false;
+  $('#redir').textContent = PAGE;
+  if (!party) return $('#create').hidden = false;
+  if (url.get('code')) {
+    try { await tokens({ grant_type: 'authorization_code', code: url.get('code'), redirect_uri: PAGE, code_verifier: load('verifier') }); }
+    catch (e) { say(e.message); }
+    history.replaceState(null, '', PAGE);
+  }
+  $('#party').hidden = $('#admin').hidden = $('#host').hidden = false;
+  const link = `${PAGE}?p=${party.id}`, text = encodeURIComponent(`Entre na festa ${party.name}: ${link}`);
+  new QRCode($('#qr'), { text: link, width: 180, height: 180 });
+  $('#wa').href = 'https://wa.me/?text=' + text;
+  $('#tg').href = `https://t.me/share/url?url=${encodeURIComponent(link)}`;
+  hostStart(); sync();
+  setInterval(() => watch().catch(e => say(e.message)), 4000);
+})();
+</script>
+</body>
+</html>
