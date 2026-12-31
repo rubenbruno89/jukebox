@@ -3,31 +3,62 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#24102f">
+<meta name="description" content="Peça músicas e monte a fila da festa junto com todo mundo.">
 <title>Jukebox Party</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Righteous&family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <style>
-:root{--bg:#24102f;--ink:#fff3dc;--soft:#c9aed3;--amber:#ffb627;--coral:#ff5d73}
+:root{--bg:#24102f;--panel:#351b43;--line:#5a3a69;--ink:#fff3dc;--soft:#c9aed3;--amber:#ffb627;--coral:#ff5d73}
 *{box-sizing:border-box;margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;padding:20px 16px 60px}
-main,section,form{display:grid;gap:12px}main{max-width:600px;margin:auto}
-h1,h2{font-family:Righteous,cursive;font-weight:400;line-height:1.2}h1{color:var(--amber);font-size:2.3rem}
-header{text-align:center;border:3px solid var(--amber);border-radius:999px 999px 16px 16px;padding:42px 20px 18px}
-input,button,.btn{font:inherit;border:0;border-radius:10px;padding:10px 14px}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;padding:20px 16px 96px}
+main{max-width:600px;margin:auto;display:grid;gap:20px}
+main.wide{max-width:1040px}
+h1,h2{font-family:Righteous,cursive;font-weight:400;line-height:1.2;overflow-wrap:anywhere}
+h1{color:var(--amber);font-size:clamp(2rem,7vw,3rem)}
+h2{font-size:1.35rem}
+header{text-align:center;border:3px solid var(--amber);border-radius:999px 999px 16px 16px;padding:44px 32px 20px;width:100%;max-width:600px;margin:auto}
+header p,.soft{color:var(--soft)}
+form,.stack{display:grid;gap:12px;align-content:start;min-width:0}
+.panel{background:var(--panel);border-radius:16px;padding:18px}
+#party{display:grid;gap:20px}
+@media(min-width:900px){#party{grid-template-columns:minmax(0,5fr) minmax(0,6fr);align-items:start}}
+label{display:grid;gap:4px;font-weight:600}
+input,button,.btn{font:inherit;border:0;border-radius:10px;padding:10px 14px;min-height:44px}
 input{width:100%;background:var(--ink);color:var(--bg)}
 button,.btn{background:var(--amber);color:var(--bg);font-weight:800;text-decoration:none;cursor:pointer}
+button:hover,.btn:hover{filter:brightness(1.1)}
+button:disabled{opacity:.55;cursor:wait}
+.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--line)}
+.danger{background:var(--coral)}
+:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.disc{width:190px;aspect-ratio:1;margin:auto;border-radius:50%;background:repeating-radial-gradient(#0b0410 0 3px,#2a1a31 4px 5px);display:grid;place-items:center}
-.disc img{width:46%;aspect-ratio:1;border-radius:50%}
-.spin{animation:s 6s linear infinite}@keyframes s{to{transform:rotate(1turn)}}
-@media(prefers-reduced-motion:reduce){.spin{animation:none}}
-progress{width:100%;accent-color:var(--coral)}
+#search{grid-template-columns:1fr auto}
+code{overflow-wrap:anywhere;color:var(--amber)}
+.disc{width:min(230px,65vw);aspect-ratio:1;margin:auto;border-radius:50%;background:repeating-radial-gradient(#0b0410 0 3px,#2a1a31 4px 5px);display:grid;place-items:center;animation:s 6s linear infinite paused}
+.disc.spin{animation-play-state:running}
+.disc img{width:46%;aspect-ratio:1;border-radius:50%;object-fit:cover}
+@keyframes s{to{transform:rotate(1turn)}}
+@media(prefers-reduced-motion:reduce){.disc{animation:none}}
+.now{text-align:center}
+progress{appearance:none;-webkit-appearance:none;display:block;width:100%;height:8px;border:0;border-radius:9px;overflow:hidden;background:var(--line)}
+progress::-webkit-progress-bar{background:var(--line)}
+progress::-webkit-progress-value{background:var(--coral)}
+progress::-moz-progress-bar{background:var(--coral)}
+.times{display:flex;justify-content:space-between;font-size:.85rem;color:var(--soft);font-variant-numeric:tabular-nums}
 .track{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--ink);color:var(--bg);padding:10px;border-left:10px solid var(--coral);border-radius:6px}
-.track img{width:50px;height:50px}.track div{flex:1;min-width:150px}.track small{display:block}
+.track.mine{border-left-color:var(--amber)}
+.track img,.noart{width:50px;height:50px;border-radius:4px;background:var(--soft);object-fit:cover}
+.track div{flex:1;min-width:130px;overflow-wrap:anywhere}
+.track small{display:block}
+.track .ghost{color:var(--bg);box-shadow:inset 0 0 0 2px var(--soft)}
 #cover{width:100%;max-height:220px;object-fit:cover;border-radius:12px}
-#qr{background:#fff;padding:12px;width:max-content}
-#msg{position:fixed;bottom:12px;left:16px;right:16px;background:var(--coral);color:var(--bg);padding:12px;border-radius:10px;font-weight:600}
+#qr{background:#fff;padding:12px;width:max-content;border-radius:8px}
+.person{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#msg{position:fixed;z-index:9;bottom:16px;left:16px;right:16px;max-width:568px;margin:auto;background:var(--coral);color:var(--bg);padding:12px 16px;border-radius:10px;font-weight:600}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -35,93 +66,160 @@ progress{width:100%;accent-color:var(--coral)}
 <main>
 <header><h1 id="title">Jukebox Party</h1><p id="desc">Sua festa, sua música, sua fila.</p></header>
 
-<form id="create" hidden>
-  <input id="fname" placeholder="Nome da festa" maxlength="60" required>
-  <input id="fdesc" placeholder="Recado para os convidados" maxlength="150">
+<form id="create" class="panel" hidden>
+  <h2>Criar uma festa</h2>
+  <label>Nome da festa<input id="fname" maxlength="60" required></label>
+  <label>Recado para os convidados (opcional)<input id="fdesc" maxlength="150"></label>
   <label>Imagem de capa (opcional)<input type="file" id="file" accept="image/*"></label>
-  <input id="cid" placeholder="Client ID do app no Spotify" required>
-  <p>Cadastre este Redirect URI no Spotify: <b id="redir"></b></p>
+  <label>Client ID do app no Spotify<input id="cid" autocomplete="off" spellcheck="false" required></label>
+  <p class="soft">Crie um app em <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener" style="color:var(--amber)">developer.spotify.com</a> e cadastre este Redirect URI:</p>
+  <p><code id="redir"></code></p>
+  <p class="soft">O controle da música exige Spotify Premium.</p>
   <button>Criar festa</button>
 </form>
 
-<form id="join" hidden><input id="nick" placeholder="Seu nome ou apelido" maxlength="24" required><button>Entrar na festa</button></form>
+<form id="join" class="panel" hidden>
+  <label>Seu nome ou apelido<input id="nick" maxlength="24" autocomplete="nickname" required></label>
+  <button id="enter">Entrar na festa</button>
+</form>
 
-<section id="party" hidden>
-  <img id="cover" alt="Capa da festa" hidden>
-  <p id="online"></p>
-  <div class="disc" id="disc"><img id="art" alt=""></div>
-  <h2 id="now"></h2><p id="by"></p>
-  <progress id="bar" max="1" value="0" aria-label="Progresso da música"></progress>
-  <div id="admin" class="row" hidden>
-    <button id="connect">Conectar Spotify</button>
-    <button id="toggle">Tocar</button>
-    <button id="skip">Próxima</button>
-    <button id="open"></button>
-    <label class="row">Limite por pessoa <input id="limit" type="number" min="1" max="20" style="width:80px"></label>
+<div id="party" hidden>
+  <div class="stack">
+    <img id="cover" alt="Capa da festa" hidden>
+    <section class="panel stack now" aria-label="Tocando agora">
+      <p id="online" class="soft"></p>
+      <div class="disc" id="disc"><img id="art" alt="" hidden></div>
+      <h2 id="now"></h2><p id="by" class="soft"></p>
+      <div>
+        <progress id="bar" max="1" value="0" aria-label="Progresso da música"></progress>
+        <div class="times"><span id="pos">0:00</span><span id="dur">0:00</span></div>
+      </div>
+    </section>
+    <section id="admin" class="panel stack" aria-label="Controles do organizador" hidden>
+      <div class="row">
+        <button id="toggle">Tocar</button>
+        <button id="skip">Próxima</button>
+        <button id="open" class="ghost"></button>
+        <button id="connect" class="ghost">Conectar Spotify</button>
+      </div>
+      <label>Limite de pedidos por pessoa<input id="limit" type="number" min="1" max="20" style="width:90px"></label>
+    </section>
   </div>
-  <form id="search"><input id="q" type="search" placeholder="Música ou artista" required><button>Buscar música</button></form>
-  <section id="results"></section>
-  <h2>Fila</h2><section id="queue"></section>
-  <section id="host" hidden>
-    <h2>Convide a galera</h2><div id="qr"></div>
-    <div class="row"><a class="btn" id="wa" target="_blank">WhatsApp</a><a class="btn" id="tg" target="_blank">Telegram</a><button id="copy">Copiar link</button></div>
-    <h2>Participantes</h2><section id="people"></section>
-    <button id="end">Encerrar festa</button>
+
+  <div class="stack">
+    <form id="search" class="panel" role="search">
+      <input id="q" type="search" placeholder="Música ou artista" aria-label="Música ou artista" maxlength="80" required>
+      <button id="find">Buscar</button>
+    </form>
+    <section id="results" class="stack" aria-label="Resultados da busca"></section>
+    <h2 id="qtitle">Fila</h2>
+    <section id="queue" class="stack"></section>
+  </div>
+
+  <section id="host" class="panel stack" hidden>
+    <h2>Convide a galera</h2>
+    <div id="qr"></div>
+    <div class="row">
+      <a class="btn" id="wa" target="_blank" rel="noopener">WhatsApp</a>
+      <a class="btn" id="tg" target="_blank" rel="noopener">Telegram</a>
+      <button id="copy" class="ghost">Copiar link</button>
+    </div>
+    <p class="soft">Mantenha esta página aberta durante a festa.</p>
+    <h2>Participantes</h2>
+    <div id="people" class="stack"></div>
+    <button id="end" class="danger">Encerrar festa</button>
   </section>
-</section>
+</div>
 <div id="msg" role="status" hidden></div>
 </main>
+
 <script>
 const $ = s => document.querySelector(s);
 const PAGE = location.origin + location.pathname;
-const load = k => JSON.parse(localStorage.getItem(k) || 'null');
+const load = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 const keep = (k, v) => localStorage.setItem(k, JSON.stringify(v));
-const rnd = () => crypto.randomUUID().replace(/-/g, '');
+const rnd = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-let timer;
-const say = t => { $('#msg').textContent = t; $('#msg').hidden = false; clearTimeout(timer); timer = setTimeout(() => $('#msg').hidden = true, 4500); };
+const time = ms => { const s = Math.floor((ms || 0) / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+let msgTimer;
+const say = t => {
+  $('#msg').textContent = t; $('#msg').hidden = false;
+  clearTimeout(msgTimer); msgTimer = setTimeout(() => $('#msg').hidden = true, 4500);
+};
 
 const url = new URLSearchParams(location.search);
 let party = load('jp');                       // dados da festa (só no aparelho do organizador)
 const guestId = url.get('p');
 const isHost = !guestId || guestId === party?.id;
-let state, found = [], conn, busy = false;
-const links = new Map();                      // convidados conectados
+let found = [], conn = null, busy = false, endTimer, waitUntil = 0;
+const links = new Map();                      // conexão -> token do convidado
 
 /* ---------- Spotify (somente organizador) ---------- */
+const net = (...a) => fetch(...a).catch(() => { throw new Error('Sem conexão com o Spotify. Verifique a internet.'); });
+
 async function tokens(params) {
-  const r = await fetch('https://accounts.spotify.com/api/token', { method: 'POST', body: new URLSearchParams({ client_id: party.cid, ...params }) });
-  if (!r.ok) throw new Error('Conecte o Spotify novamente.');
+  const r = await net('https://accounts.spotify.com/api/token', { method: 'POST', body: new URLSearchParams({ client_id: party.cid, ...params }) });
+  if (!r.ok) {
+    if (r.status === 400 || r.status === 401) { party.sp = null; sync(); }
+    throw new Error('Conecte o Spotify novamente.');
+  }
   const t = await r.json();
   party.sp = { access: t.access_token, refresh: t.refresh_token || party.sp?.refresh, exp: Date.now() + (t.expires_in - 60) * 1000 };
   keep('jp', party);
 }
-async function api(method, path, body) {
-  if (!party.sp) throw new Error('O organizador ainda não conectou o Spotify.');
-  if (Date.now() > party.sp.exp) await tokens({ grant_type: 'refresh_token', refresh_token: party.sp.refresh });
-  const r = await fetch('https://api.spotify.com/v1' + path, { method, headers: { Authorization: 'Bearer ' + party.sp.access }, body: body && JSON.stringify(body) });
+
+let refreshing = null;                        // evita duas renovações ao mesmo tempo
+const refresh = () => refreshing ||= tokens({ grant_type: 'refresh_token', refresh_token: party.sp.refresh }).finally(() => refreshing = null);
+
+async function api(method, path, body, again = true) {
+  if (!party.sp) throw new Error('O organizador precisa conectar o Spotify.');
+  if (Date.now() > party.sp.exp) await refresh();
+  const r = await net('https://api.spotify.com/v1' + path, { method, headers: { Authorization: 'Bearer ' + party.sp.access }, body: body && JSON.stringify(body) });
+  if (r.status === 401 && again) { party.sp.exp = 0; return api(method, path, body, false); }
+  if (r.status === 403) throw new Error('O Spotify recusou o comando. Confira se a conta é Premium.');
   if (r.status === 404) throw new Error('Abra o Spotify, toque qualquer música e tente de novo.');
+  if (r.status === 429) { waitUntil = Date.now() + 30000; throw new Error('Muitos pedidos ao Spotify. Aguarde um pouco.'); }
   if (!r.ok) throw new Error('Spotify retornou erro ' + r.status);
   try { return await r.json(); } catch { return null; }
 }
+
 async function connect() {
-  const verifier = rnd() + rnd();
+  if (!crypto.subtle) throw new Error('Abra a página por HTTPS para conectar o Spotify.');
+  const verifier = rnd() + rnd(), state = rnd();
   const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier));
   const challenge = btoa(String.fromCharCode(...new Uint8Array(hash))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
-  keep('verifier', verifier);
-  location.href = 'https://accounts.spotify.com/authorize?' + new URLSearchParams({ client_id: party.cid, response_type: 'code', redirect_uri: PAGE, code_challenge_method: 'S256', code_challenge: challenge, scope: 'user-read-playback-state user-modify-playback-state' });
+  keep('oauth', { verifier, state });
+  location.href = 'https://accounts.spotify.com/authorize?' + new URLSearchParams({ client_id: party.cid, response_type: 'code', redirect_uri: PAGE, state, code_challenge_method: 'S256', code_challenge: challenge, scope: 'user-read-playback-state user-modify-playback-state' });
 }
-const search = async q => (await api('GET', '/search?' + new URLSearchParams({ q, type: 'track', limit: 8 }))).tracks.items.map(t =>
+
+async function finishLogin() {
+  if (!url.get('code') && !url.get('error')) return;
+  const saved = load('oauth');
+  localStorage.removeItem('oauth');
+  history.replaceState(null, '', PAGE);
+  try {
+    if (url.get('error')) throw new Error('A conexão com o Spotify foi cancelada.');
+    if (!saved || saved.state !== url.get('state')) throw new Error('Login inválido. Conecte o Spotify novamente.');
+    await tokens({ grant_type: 'authorization_code', code: url.get('code'), redirect_uri: PAGE, code_verifier: saved.verifier });
+    say('Spotify conectado.');
+  } catch (e) { say(e.message); }
+}
+
+const search = async q => (await api('GET', '/search?' + new URLSearchParams({ q, type: 'track', limit: 8 }))).tracks.items.filter(Boolean).map(t =>
   ({ uri: t.uri, name: t.name, artist: t.artists.map(a => a.name).join(', '), image: t.album.images[0]?.url || '', duration: t.duration_ms }));
 
+const position = c => c.playing ? Math.min(c.duration, c.progress + Date.now() - (c.at || Date.now())) : c.progress;
+
 async function next() {
-  if (busy) return; busy = true;
+  if (busy) return;
+  busy = true; clearTimeout(endTimer);
   try {
     const t = party.queue[0];
     if (t) {
       await api('PUT', '/me/player/play', { uris: [t.uri] });
       party.queue = party.queue.filter(x => x !== t);
-      party.current = { ...t, started: Date.now(), progress: 0, playing: true };
+      party.current = { ...t, started: Date.now(), at: Date.now(), progress: 0, playing: true };
+      party.started = true;
     } else {
       if (party.current?.playing) await api('PUT', '/me/player/pause');
       party.current = null;
@@ -129,17 +227,32 @@ async function next() {
     sync();
   } finally { busy = false; }
 }
+
+async function toggle() {
+  const c = party.current;
+  if (!c) {
+    if (!party.queue.length) throw new Error('Peça uma música primeiro.');
+    return next();
+  }
+  clearTimeout(endTimer);
+  await api('PUT', c.playing ? '/me/player/pause' : '/me/player/play');
+  c.progress = position(c); c.at = Date.now(); c.playing = !c.playing;
+  sync();
+}
+
 async function watch() {
   const c = party?.current;
-  if (!c || busy) return;
+  if (!c || busy || Date.now() < waitUntil) return;
   const s = await api('GET', '/me/player');
   if (!s?.item || party.current !== c) return;
   const same = s.item.uri === c.uri || s.item.linked_from?.uri === c.uri;
   if (Date.now() - c.started > 8000 && (!same || (!s.is_playing && !s.progress_ms))) return next();
   if (!same) return;
-  c.progress = s.progress_ms; c.playing = s.is_playing; sync();
+  c.progress = s.progress_ms; c.at = Date.now(); c.playing = s.is_playing;
+  sync();
+  clearTimeout(endTimer);
   const left = c.duration - s.progress_ms;
-  if (s.is_playing && left < 4500) setTimeout(() => party.current === c && next().catch(e => say(e.message)), Math.max(left - 400, 0));
+  if (s.is_playing && left < 4500) endTimer = setTimeout(() => party.current === c && next().catch(e => say(e.message)), Math.max(left - 400, 0));
 }
 
 /* ---------- Fila ---------- */
@@ -149,151 +262,274 @@ function add(t, pid, by) {
     if (!party.open) throw new Error('Os pedidos estão pausados.');
     if (party.queue.filter(x => x.pid === pid).length >= party.limit) throw new Error('Você atingiu o limite de pedidos na fila.');
   }
-  if ((party.queue.at(-1) || party.current)?.uri === t.uri) throw new Error('Essa música acabou de ser pedida.');
+  if (party.current?.uri === t.uri) throw new Error('Essa música está tocando agora.');
+  if (party.queue.some(x => x.uri === t.uri)) throw new Error('Essa música já está na fila.');
   party.queue.push({ ...t, qid: rnd(), pid, by });
   sync();
+  if (party.started && !party.current) next().catch(e => say(e.message));
 }
+
 function sync() {
   keep('jp', party);
-  const s = { name: party.name, desc: party.desc, cover: party.cover, open: party.open, limit: party.limit, current: party.current, queue: party.queue.map(({ pid, ...t }) => t), online: links.size };
-  links.forEach((_, c) => c.send({ type: 'state', s }));
-  render({ ...s, queue: party.queue });
+  let current = null;
+  if (party.current) { const { pid, ...c } = party.current; current = { ...c, progress: position(c) }; }
+  const base = { name: party.name, desc: party.desc, open: party.open, limit: party.limit, current, online: new Set(links.values()).size };
+  links.forEach((token, c) => {
+    if (!c.open) return;
+    const me = party.people[token]?.pid;
+    c.send({ type: 'state', s: { ...base, queue: party.queue.map(({ pid, ...t }) => ({ ...t, mine: pid === me })) } });
+  });
+  render({ ...base, queue: party.queue });
 }
 
 /* ---------- Conexão entre aparelhos ---------- */
+let attempts = 0;
 function hostStart() {
   const peer = new Peer('jukebox-' + party.id);
-  peer.on('error', e => say(e.type === 'unavailable-id' ? 'A festa já está aberta em outra aba.' : 'Falha na conexão: ' + e.type));
-  peer.on('disconnected', () => peer.reconnect());
+  peer.on('open', () => attempts = 0);
+  peer.on('error', e => {
+    if (e.type !== 'unavailable-id') say('Falha na conexão: ' + e.type);
+    else if (attempts >= 2) say('A festa já está aberta em outra aba.');
+  });
+  peer.on('disconnected', () => setTimeout(() => { if (!peer.destroyed && peer.disconnected) peer.reconnect(); }, 3000));
+  peer.on('close', () => {
+    if (attempts++ < 6) setTimeout(hostStart, 4000);
+    else say('Não foi possível abrir a festa. Recarregue a página.');
+  });
   peer.on('connection', c => {
-    let token; const results = new Map();
+    let token, lastSearch = 0;
+    const results = new Map();
     c.on('data', async m => {
       try {
-        if (m.type === 'join') {
-          token = String(m.token);
-          party.people[token] ||= { pid: rnd(), name: String(m.name).slice(0, 24) };
-          links.set(c, token); return sync();
+        if (m?.type === 'join') {
+          if (!/^[a-f0-9]{32}$/.test(m.token)) return;
+          token = m.token;
+          const name = String(m.name || '').trim().slice(0, 24) || 'Convidado';
+          party.people[token] ||= { pid: rnd() };
+          party.people[token].name = name;
+          links.set(c, token);
+          c.send({ type: 'cover', cover: party.cover });   // enviada uma única vez
+          return sync();
         }
-        const me = party.people[token];
+        const me = token && party.people[token];
         if (!me) return;
         if (me.blocked) throw new Error('O organizador bloqueou seus pedidos.');
         if (m.type === 'search') {
+          if (Date.now() - lastSearch < 1000) throw new Error('Espere um instante para buscar de novo.');
+          lastSearch = Date.now();
           const list = await search(String(m.q).slice(0, 80));
           list.forEach(t => results.set(t.uri, t));
           c.send({ type: 'results', list });
         }
         if (m.type === 'add') { add(results.get(m.uri), me.pid, me.name); c.send({ type: 'msg', text: 'Música adicionada à fila.' }); }
-      } catch (e) { c.send({ type: 'msg', text: e.message }); }
+        if (m.type === 'remove') { party.queue = party.queue.filter(t => t.qid !== m.qid || t.pid !== me.pid); sync(); }
+      } catch (e) { if (c.open) c.send({ type: 'msg', text: e.message }); }
     });
-    c.on('close', () => { links.delete(c); sync(); });
+    const drop = () => { if (links.delete(c)) sync(); };
+    c.on('close', drop);
+    c.on('error', drop);
   });
 }
+
+let guestPeer = null, retries = 0, ended = false;
 function guestStart(name) {
   let token = load('tk');
-  if (!token) keep('tk', token = rnd());
-  const peer = new Peer();
+  if (!/^[a-f0-9]{32}$/.test(token)) keep('tk', token = rnd());
+  const peer = guestPeer = new Peer();
+  let limit;
+  const again = () => {
+    if (guestPeer !== peer || ended) return;
+    clearTimeout(limit);
+    guestPeer = conn = null;
+    peer.destroy();
+    searching(false);
+    say(retries < 2 ? 'Reconectando à festa…' : 'Festa fora do ar. Peça ao organizador para abrir a página. Tentando de novo…');
+    setTimeout(() => guestStart(name), Math.min(1500 * 2 ** retries++, 15000));
+  };
+  limit = setTimeout(again, 15000);
+  peer.on('error', again);
   peer.on('open', () => {
-    conn = peer.connect('jukebox-' + guestId, { reliable: true });
-    conn.on('open', () => { conn.send({ type: 'join', token, name }); $('#join').hidden = true; $('#party').hidden = false; });
-    conn.on('data', m => m.type === 'state' ? render(m.s) : m.type === 'results' ? show(m.list) : say(m.text));
-    conn.on('close', () => say('Conexão perdida. Recarregue a página.'));
+    if (conn) return;
+    const c = conn = peer.connect('jukebox-' + guestId, { reliable: true });
+    c.on('open', () => {
+      clearTimeout(limit); retries = 0;
+      c.send({ type: 'join', token, name });
+      $('#join').hidden = true; showParty();
+    });
+    c.on('data', m => {
+      if (m.type === 'state') render(m.s);
+      if (m.type === 'cover') setCover(m.cover);
+      if (m.type === 'results') show(m.list);
+      if (m.type === 'msg') { searching(false); say(m.text); }
+      if (m.type === 'end') { ended = true; $('#party').hidden = true; $('#desc').textContent = 'A festa acabou. Obrigado por participar!'; peer.destroy(); }
+    });
+    c.on('close', again);
+    c.on('error', again);
   });
-  peer.on('error', () => say('Festa fora do ar. Peça ao organizador para manter a página aberta e recarregue.'));
+}
+function send(m) {
+  if (!conn?.open) throw new Error('Sem conexão com a festa. Aguarde a reconexão.');
+  conn.send(m);
 }
 
 /* ---------- Tela ---------- */
-const card = (t, extra = '') => `<article class="track"><img src="${esc(t.image)}" alt=""><div><b>${esc(t.name)}</b><small>${esc(t.artist)}</small>${t.by ? `<small>Pedido por ${esc(t.by)}</small>` : ''}</div>${extra}</article>`;
+let shown = null, shownAt = 0;
+const html = (el, h) => { if (el.dataset.html !== h) { el.dataset.html = h; el.innerHTML = h; } };  // preserva o foco
+const showParty = () => { $('#party').hidden = false; $('main').classList.add('wide'); };
+const setCover = src => { $('#cover').hidden = !src; if (src) $('#cover').src = src; };
+const searching = on => { $('#find').disabled = on; $('#find').textContent = on ? 'Buscando…' : 'Buscar'; };
+const card = (t, extra = '') => `<article class="track${t.mine ? ' mine' : ''}">${t.image ? `<img src="${esc(t.image)}" alt="" loading="lazy">` : '<span class="noart"></span>'}<div><b>${esc(t.name)}</b><small>${esc(t.artist)} · ${time(t.duration)}</small>${t.by ? `<small>Pedido por ${t.mine ? 'você' : esc(t.by)}</small>` : ''}</div>${extra}</article>`;
+
 function show(list) {
+  searching(false);
   found = list;
-  $('#results').innerHTML = list.map((t, i) => card(t, `<button data-add="${i}">Pedir</button>`)).join('') || '<p>Nada encontrado.</p>';
+  html($('#results'), list.map((t, i) => card(t, `<button data-add="${i}" aria-label="Pedir ${esc(t.name)}">Pedir</button>`)).join('') || '<p>Nada encontrado. Tente outro nome.</p>');
 }
+
+function tick() {
+  const c = shown;
+  const p = c ? Math.min(c.duration, c.progress + (c.playing ? Date.now() - shownAt : 0)) : 0;
+  $('#bar').value = c?.duration ? p / c.duration : 0;
+  $('#pos').textContent = time(p);
+  $('#dur').textContent = time(c?.duration);
+}
+
 function render(s) {
-  state = s; const c = s.current;
+  const c = shown = s.current; shownAt = Date.now();
+  document.title = c ? `${c.name} · ${s.name}` : s.name;
   $('#title').textContent = s.name; $('#desc').textContent = s.desc;
-  $('#cover').hidden = !s.cover; if (s.cover) $('#cover').src = s.cover;
-  $('#online').textContent = `${s.online} convidado(s) conectado(s)` + (s.open ? '' : '. Pedidos pausados.');
+  $('#online').textContent = `${s.online} ${s.online === 1 ? 'convidado conectado' : 'convidados conectados'}` + (s.open ? '' : '. Pedidos pausados.');
   $('#now').textContent = c ? c.name : 'Nada tocando ainda';
-  $('#by').textContent = c ? `${c.artist}. Pedido por ${c.by}` : 'Peça a primeira música.';
-  $('#art').hidden = !c; if (c) $('#art').src = c.image;
+  $('#by').textContent = c ? `${c.artist}. Pedido por ${c.by}` : 'Peça uma música para começar.';
+  $('#art').hidden = !c?.image;
+  if (c?.image && $('#art').getAttribute('src') !== c.image) $('#art').src = c.image;
   $('#disc').classList.toggle('spin', !!c?.playing);
-  $('#bar').value = c ? c.progress / c.duration : 0;
-  $('#queue').innerHTML = s.queue.map((t, i) => card(t, isHost ? `<span class="row"><button data-up="${i}" aria-label="Subir">▲</button><button data-rm="${i}">Remover</button></span>` : `<b>${i + 1}º</b>`)).join('') || '<p>A fila está vazia.</p>';
+  tick();
+  $('#qtitle').textContent = s.queue.length ? `Fila (${s.queue.length})` : 'Fila';
+  html($('#queue'), s.queue.map((t, i) => {
+    const rm = `<button class="ghost" data-rm="${esc(t.qid)}" aria-label="Remover ${esc(t.name)}">Remover</button>`;
+    const up = isHost && i ? `<button class="ghost" data-up="${esc(t.qid)}" aria-label="Subir ${esc(t.name)}">▲</button>` : '';
+    return card(t, `<span class="row"><b>${i + 1}º</b>${up}${isHost || t.mine ? rm : ''}</span>`);
+  }).join('') || '<p class="soft">A fila está vazia.</p>');
   if (!isHost) return;
   $('#toggle').textContent = c?.playing ? 'Pausar' : 'Tocar';
   $('#open').textContent = s.open ? 'Pausar pedidos' : 'Liberar pedidos';
   if (document.activeElement !== $('#limit')) $('#limit').value = s.limit;
   $('#connect').textContent = party.sp ? 'Reconectar Spotify' : 'Conectar Spotify';
-  $('#people').innerHTML = Object.values(party.people).map(p => `<p class="row">${esc(p.name)} <button data-block="${p.pid}">${p.blocked ? 'Desbloquear' : 'Bloquear'}</button></p>`).join('') || '<p>Ninguém entrou ainda.</p>';
+  $('#connect').classList.toggle('ghost', !!party.sp);
+  const on = new Set(links.values());
+  html($('#people'), Object.entries(party.people).map(([tk, p]) => `<div class="person"><span>${esc(p.name)} <small class="soft">${on.has(tk) ? 'online' : 'offline'}</small></span><button class="ghost" data-block="${esc(p.pid)}">${p.blocked ? 'Desbloquear' : 'Bloquear'}</button></div>`).join('') || '<p class="soft">Ninguém entrou ainda.</p>');
 }
+
+const actions = {
+  connect, toggle, skip: next,
+  open() { party.open = !party.open; sync(); },
+  async copy() {
+    const link = `${PAGE}?p=${party.id}`;
+    try { await navigator.clipboard.writeText(link); say('Link copiado.'); }
+    catch { prompt('Copie o link:', link); }
+  },
+  async end(b) {
+    if (!b.dataset.sure) {
+      b.dataset.sure = 1; b.textContent = 'Toque de novo para encerrar';
+      setTimeout(() => { delete b.dataset.sure; b.textContent = 'Encerrar festa'; }, 4000);
+      return;
+    }
+    clearTimeout(endTimer);
+    links.forEach((_, c) => c.open && c.send({ type: 'end' }));
+    if (party.current?.playing) await api('PUT', '/me/player/pause').catch(() => {});
+    await new Promise(ok => setTimeout(ok, 400));
+    localStorage.removeItem('jp'); location.href = PAGE;
+  }
+};
 
 document.addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return;
   const d = b.dataset;
   try {
     if (d.add) {
-      if (isHost) add(found[d.add], 'host', 'Organizador'); else conn.send({ type: 'add', uri: found[d.add].uri });
-      $('#results').innerHTML = '';
-    }
-    if (d.rm) { party.queue.splice(+d.rm, 1); sync(); }
-    if (+d.up > 0) { const i = +d.up, q = party.queue;[q[i - 1], q[i]] = [q[i], q[i - 1]]; sync(); }
-    if (d.block) { const p = Object.values(party.people).find(x => x.pid === d.block); p.blocked = !p.blocked; if (p.blocked) party.queue = party.queue.filter(t => t.pid !== p.pid); sync(); }
-    if (b.id === 'connect') await connect();
-    if (b.id === 'skip') await next();
-    if (b.id === 'open') { party.open = !party.open; sync(); }
-    if (b.id === 'toggle') {
-      const c = party.current;
-      if (!c) await next();
-      else { await api('PUT', c.playing ? '/me/player/pause' : '/me/player/play'); c.playing = !c.playing; sync(); }
-    }
-    if (b.id === 'copy') { await navigator.clipboard.writeText(`${PAGE}?p=${party.id}`); say('Link copiado.'); }
-    if (b.id === 'end') {
-      if (!d.sure) { d.sure = 1; b.textContent = 'Toque de novo para encerrar'; return; }
-      if (party.current?.playing) await api('PUT', '/me/player/pause').catch(() => {});
-      localStorage.removeItem('jp'); location.href = PAGE;
+      const t = found[d.add];
+      if (isHost) { add(t, 'host', 'Organizador'); say('Música adicionada à fila.'); }
+      else send({ type: 'add', uri: t.uri });
+      html($('#results'), ''); $('#q').value = '';
+    } else if (d.rm) {
+      if (isHost) { party.queue = party.queue.filter(t => t.qid !== d.rm); sync(); }
+      else send({ type: 'remove', qid: d.rm });
+    } else if (d.up) {
+      const q = party.queue, i = q.findIndex(t => t.qid === d.up);
+      if (i > 0) { [q[i - 1], q[i]] = [q[i], q[i - 1]]; sync(); }
+    } else if (d.block) {
+      const p = Object.values(party.people).find(x => x.pid === d.block);
+      p.blocked = !p.blocked;
+      if (p.blocked) party.queue = party.queue.filter(t => t.pid !== p.pid);
+      sync();
+    } else if (Object.hasOwn(actions, b.id)) {
+      b.disabled = true;
+      try { await actions[b.id](b); } finally { b.disabled = false; }
     }
   } catch (err) { say(err.message); }
 });
-$('#limit').onchange = e => { party.limit = Math.min(Math.max(+e.target.value || 1, 1), 20); sync(); };
+
+$('#limit').onchange = e => { party.limit = Math.min(Math.max(Math.floor(+e.target.value) || 1, 1), 20); e.target.value = party.limit; sync(); };
+
 $('#search').onsubmit = async e => {
   e.preventDefault();
-  if (!isHost) return conn.send({ type: 'search', q: $('#q').value });
-  try { show(await search($('#q').value)); } catch (err) { say(err.message); }
+  const q = $('#q').value.trim(); if (!q) return;
+  searching(true);
+  try { if (isHost) show(await search(q)); else send({ type: 'search', q }); }
+  catch (err) { searching(false); say(err.message); }
 };
-$('#join').onsubmit = e => { e.preventDefault(); guestStart($('#nick').value); };
+
+$('#join').onsubmit = e => {
+  e.preventDefault();
+  const name = $('#nick').value.trim(); if (!name) return;
+  keep('nick', name);
+  $('#enter').disabled = true; $('#enter').textContent = 'Entrando…';
+  guestStart(name);
+};
 
 const shrink = file => new Promise((ok, no) => {
-  const img = new Image();
+  const img = new Image(), src = URL.createObjectURL(file);
   img.onload = () => {
-    const c = document.createElement('canvas'), k = Math.min(1, 600 / img.width, 600 / img.height);
+    const c = document.createElement('canvas'), k = Math.min(1, 800 / img.width, 800 / img.height);
     c.width = img.width * k; c.height = img.height * k;
     c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    URL.revokeObjectURL(src);
     ok(c.toDataURL('image/jpeg', .75));
   };
-  img.onerror = no; img.src = URL.createObjectURL(file);
+  img.onerror = () => { URL.revokeObjectURL(src); no(new Error('Não foi possível ler a imagem. Use JPG ou PNG.')); };
+  img.src = src;
 });
+
 $('#create').onsubmit = async e => {
   e.preventDefault();
-  const f = $('#file').files[0];
-  party = { id: rnd().slice(0, 12), name: $('#fname').value, desc: $('#fdesc').value, cid: $('#cid').value.trim(), cover: f ? await shrink(f) : '', open: true, limit: 3, queue: [], people: {}, current: null };
-  keep('jp', party); location.href = PAGE;
+  try {
+    const f = $('#file').files[0];
+    const p = { id: rnd().slice(0, 12), name: $('#fname').value.trim() || 'Jukebox Party', desc: $('#fdesc').value.trim(), cid: $('#cid').value.trim(), cover: f ? await shrink(f) : '', open: true, limit: 3, queue: [], people: {}, current: null };
+    keep('jp', p); location.href = PAGE;
+  } catch (err) { say(err.message); }
 };
 
+/* ---------- Início ---------- */
+const stayAwake = () => { if (document.visibilityState === 'visible') navigator.wakeLock?.request('screen').catch(() => {}); };
+
 (async () => {
-  if (!isHost) return $('#join').hidden = false;
+  if (typeof Peer === 'undefined') return say('Não foi possível carregar a página por completo. Verifique a internet e recarregue.');
+  setInterval(tick, 500);
+  if (!isHost) { $('#nick').value = load('nick') || ''; $('#join').hidden = false; return; }
   $('#redir').textContent = PAGE;
-  if (!party) return $('#create').hidden = false;
-  if (url.get('code')) {
-    try { await tokens({ grant_type: 'authorization_code', code: url.get('code'), redirect_uri: PAGE, code_verifier: load('verifier') }); }
-    catch (e) { say(e.message); }
-    history.replaceState(null, '', PAGE);
-  }
-  $('#party').hidden = $('#admin').hidden = $('#host').hidden = false;
-  const link = `${PAGE}?p=${party.id}`, text = encodeURIComponent(`Entre na festa ${party.name}: ${link}`);
-  new QRCode($('#qr'), { text: link, width: 180, height: 180 });
-  $('#wa').href = 'https://wa.me/?text=' + text;
-  $('#tg').href = `https://t.me/share/url?url=${encodeURIComponent(link)}`;
+  if (!party) { $('#create').hidden = false; return; }
+  await finishLogin();
+  showParty(); $('#admin').hidden = $('#host').hidden = false;
+  setCover(party.cover);
+  const link = `${PAGE}?p=${party.id}`, text = `Entre na festa ${party.name}`;
+  if (typeof QRCode !== 'undefined') new QRCode($('#qr'), { text: link, width: 180, height: 180 }); else $('#qr').hidden = true;
+  $('#wa').href = 'https://wa.me/?text=' + encodeURIComponent(`${text}: ${link}`);
+  $('#tg').href = `https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(text)}`;
   hostStart(); sync();
-  setInterval(() => watch().catch(e => say(e.message)), 4000);
+  stayAwake(); document.addEventListener('visibilitychange', stayAwake);
+  let lastError = '';
+  setInterval(() => watch().then(() => lastError = '', e => { if (e.message !== lastError) say(lastError = e.message); }), 4000);
 })();
 </script>
 </body>
